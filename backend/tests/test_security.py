@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 
+
 def test_admin_endpoint_rejects_an_invalid_token(client):
     response = client.get(
         "/api/admin/overview",
