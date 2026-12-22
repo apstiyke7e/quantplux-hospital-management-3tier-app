@@ -52,7 +52,7 @@ API, then publishes the API and web images on pushes to `main` and manual
 workflow runs. Configure these repository Actions secrets:
 
 - `DOCKERHUB_TOKEN`: a Docker Hub access token with write permission.
-- `DOCKERHUB_USERNAME`: optional; defaults to `apstiyke72`.
+- `OCKERHUB_USERNAMED`: optional; defaults to `apstiyke72`.
 
 Published images:
 
