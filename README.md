@@ -52,13 +52,25 @@ API, then publishes the API and web images on pushes to `main` and manual
 workflow runs. Configure these repository Actions secrets:
 
 - `DOCKERHUB_TOKEN`: a Docker Hub access token with write permission.
-- `OCKERHUB_USERNAMED`: optional; defaults to `apstiyke72`.
+- `DOCKERHUB_USERNAME`: optional; defaults to `apstiyke72`.
 
 Published images:
 
 - `apstiyke72/quantplux-hospital-management-cicd-app-api`
 - `apstiyke72/quantplux-hospital-management-cicd-app-web`
 
-Pull requests run validation but do not publish images. For production, provide
-strong database/JWT secrets, HTTPS termination, backups, and an explicit
-database migration strategy before deploying.
+The deploy job runs after the images are published from `main` (or a manual
+workflow run on `main`), copies `docker-compose.prod.yml` to
+`/opt/quantplux/docker-compose.yml`, pulls the commit-tagged images, and
+recreates the services. Prepare the EC2 instance with Docker Engine and the
+Docker Compose plugin, allow inbound HTTP on port 80, and create
+`/opt/quantplux/.env` with `POSTGRES_PASSWORD` and `JWT_SECRET` before the
+first deployment. Use strong values and restrict that file to the deployment
+user (`chmod 600`). Optionally set `ADMIN_EMAIL` and `ADMIN_PASSWORD` before
+the first API startup to create an administrator account. The health-check
+step expects the app to be reachable at `http://EC2_HOST/api/health`.
+
+Pull requests run unit, integration, authorization/isolation, Python dependency
+audit, and frontend dependency audit jobs but do not publish or deploy. For
+production, provide HTTPS termination, backups, and an explicit database
+migration strategy before deploying.
