@@ -172,16 +172,15 @@ jobs:
       - name: Copy Compose deployment file
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
-          EC2_USERNAME: ${{ secrets.EC2_USERNAME }}
+          EC2_USERNAME: ${{ secrets.EC2_USERNAME || 'ubuntu' }}
         run: |
-          test -n "$EC2_USERNAME" || { echo "EC2_USERNAME secret is required"; exit 1; }
-          ssh "$EC2_USERNAME@$EC2_HOST" 'mkdir -p /opt/quantplux'
-          scp docker-compose.prod.yml "$EC2_USERNAME@$EC2_HOST:/opt/quantplux/docker-compose.yml"
+          ssh "$EC2_USERNAME@$EC2_HOST" 'mkdir -p ~/quantplux'
+          scp docker-compose.prod.yml "$EC2_USERNAME@$EC2_HOST:quantplux/docker-compose.yml"
 
       - name: Pull and deploy published images
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
-          EC2_USERNAME: ${{ secrets.EC2_USERNAME }}
+          EC2_USERNAME: ${{ secrets.EC2_USERNAME || 'ubuntu' }}
           DOCKERHUB_USERNAME: apstiyke72
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
           IMAGE_TAG: sha-${{ github.sha }}
@@ -190,7 +189,7 @@ jobs:
           printf '%s' "$DOCKERHUB_TOKEN" | ssh "$EC2_USERNAME@$EC2_HOST" \
             "docker login --username '$DOCKERHUB_USERNAME' --password-stdin"
           ssh "$EC2_USERNAME@$EC2_HOST" \
-            "set -e; cd /opt/quantplux; export IMAGE_TAG='$IMAGE_TAG' DOCKERHUB_USERNAME='$DOCKERHUB_USERNAME'; trap 'docker logout >/dev/null 2>&1 || true' EXIT; docker compose --env-file .env -f docker-compose.yml pull; docker compose --env-file .env -f docker-compose.yml up -d --remove-orphans"
+            "set -e; cd ~/quantplux; export IMAGE_TAG='$IMAGE_TAG' DOCKERHUB_USERNAME='$DOCKERHUB_USERNAME'; trap 'docker logout >/dev/null 2>&1 || true' EXIT; docker compose --env-file .env -f docker-compose.yml pull; docker compose --env-file .env -f docker-compose.yml up -d --remove-orphans"
 
       - name: Verify deployed application
         env:
