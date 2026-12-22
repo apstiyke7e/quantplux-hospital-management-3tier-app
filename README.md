@@ -59,6 +59,9 @@ workflow runs. Configure these repository Actions secrets:
 - `EC2_USERNAME`: optional SSH user; defaults to `ubuntu` (set `ec2-user` for
   Amazon Linux).
 
+  Set `EC2_HOST` to the EC2 public DNS name or IPv4 address, without a username,
+  port, or URL path (a leading `http://` or `https://` is stripped automatically).
+
 Published images:
 
 - `apstiyke72/quantplux-hospital-management-cicd-app-api`
