@@ -55,12 +55,17 @@ workflow runs. Configure these repository Actions secrets:
 - `DOCKERHUB_USERNAME`: optional; defaults to `apstiyke72`.
 - `EC2_HOST`: the EC2 public DNS name or address.
 - `EC2_SSH_KEY`: the private SSH key for the EC2 instance.
-- `EC2_HOST_KEY`: the pinned known-hosts line for the EC2 host.
+- `EC2_HOST_KEY`: the EC2 SSH host public key, either as `ssh-keyscan` output or
+  as a `key-type public-key` pair (not a SHA256 fingerprint).
 - `EC2_USERNAME`: optional SSH user; defaults to `ubuntu` (set `ec2-user` for
   Amazon Linux).
 
   Set `EC2_HOST` to the EC2 public DNS name or IPv4 address, without a username,
   port, or URL path (a leading `http://` or `https://` is stripped automatically).
+  Set `EC2_HOST_KEY` from the exact instance host key and verify its fingerprint
+  before saving it as a repository secret; the workflow binds the supplied key
+  to `EC2_HOST` and keeps SSH host-key checking enabled. Refresh this secret if
+  the EC2 instance is replaced or its SSH host keys rotate.
 
 Published images:
 

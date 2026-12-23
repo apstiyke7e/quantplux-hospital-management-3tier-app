@@ -175,7 +175,27 @@ jobs:
           install -m 700 -d ~/.ssh
           printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          printf '%s\n' "$EC2_HOST_KEY" > ~/.ssh/known_hosts
+          : > ~/.ssh/known_hosts
+          while IFS= read -r host_key_line; do
+            [ -n "$host_key_line" ] || continue
+            read -r first second third _ <<< "$host_key_line"
+            if [[ "$first" =~ ^(ssh-|ecdsa-|sk-) ]]; then
+              key_type="$first"
+              key_data="$second"
+            elif [[ "$second" =~ ^(ssh-|ecdsa-|sk-) ]]; then
+              key_type="$second"
+              key_data="$third"
+            else
+              echo "EC2_HOST_KEY must contain ssh-keyscan output or a host key type and public key."
+              exit 1
+            fi
+            test -n "$key_data" || { echo "EC2_HOST_KEY is missing the public key data"; exit 1; }
+            printf '%s %s %s\n' "$EC2_HOST" "$key_type" "$key_data" >> ~/.ssh/known_hosts
+          done <<< "$EC2_HOST_KEY"
+          ssh-keygen -F "$EC2_HOST" -f ~/.ssh/known_hosts >/dev/null || {
+            echo "No usable SSH host key was configured for EC2_HOST."
+            exit 1
+          }
           chmod 600 ~/.ssh/known_hosts
 
       - name: Copy Compose deployment file
