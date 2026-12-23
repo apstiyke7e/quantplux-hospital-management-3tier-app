@@ -75,8 +75,8 @@ Published images:
 The deploy job runs after the images are published from `main` (or a manual
 workflow run on `main`), copies `docker-compose.prod.yml` to
 `~/quantplux/docker-compose.yml`, pulls the commit-tagged images, and
-recreates the services. Prepare the EC2 instance with Docker Engine and the
-Docker Compose plugin, allow inbound HTTP on port 80, and create
+recreates the services. Prepare the EC2 instance with Docker Engine and Docker
+Compose (v2 plugin or `docker-compose` CLI), allow inbound HTTP on port 80, and create
 `~/quantplux/.env` with `POSTGRES_PASSWORD` and `JWT_SECRET` before the
 first deployment. Use strong values and restrict that file to the deployment
 user (`chmod 600`). Optionally set `ADMIN_EMAIL` and `ADMIN_PASSWORD` before

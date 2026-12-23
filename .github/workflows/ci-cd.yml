@@ -216,9 +216,7 @@ jobs:
         run: |
           test -n "$DOCKERHUB_TOKEN" || { echo "DOCKERHUB_TOKEN secret is required"; exit 1; }
           printf '%s' "$DOCKERHUB_TOKEN" | ssh "$EC2_USERNAME@$EC2_HOST" \
-            "docker login --username '$DOCKERHUB_USERNAME' --password-stdin"
-          ssh "$EC2_USERNAME@$EC2_HOST" \
-            "set -e; cd ~/quantplux; export IMAGE_TAG='$IMAGE_TAG' DOCKERHUB_USERNAME='$DOCKERHUB_USERNAME'; trap 'docker logout >/dev/null 2>&1 || true' EXIT; docker compose --env-file .env -f docker-compose.yml pull; docker compose --env-file .env -f docker-compose.yml up -d --remove-orphans"
+            "set -e; cd ~/quantplux; export DOCKER_CONFIG=\$(mktemp -d) IMAGE_TAG='$IMAGE_TAG' DOCKERHUB_USERNAME='$DOCKERHUB_USERNAME'; cleanup() { docker logout >/dev/null 2>&1 || true; rm -f \"\$DOCKER_CONFIG/config.json\"; rmdir \"\$DOCKER_CONFIG\" || true; }; trap cleanup EXIT; docker login --username '$DOCKERHUB_USERNAME' --password-stdin; if docker compose version >/dev/null 2>&1; then COMPOSE='docker compose'; elif command -v docker-compose >/dev/null 2>&1; then COMPOSE='docker-compose'; else echo 'Docker Compose is not installed; install the Compose v2 plugin or docker-compose CLI.'; exit 1; fi; \$COMPOSE -f docker-compose.yml pull; \$COMPOSE -f docker-compose.yml up -d --remove-orphans"
 
       - name: Verify deployed application
         env:
