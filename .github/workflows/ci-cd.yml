@@ -206,6 +206,32 @@ jobs:
           ssh "$EC2_USERNAME@$EC2_HOST" 'mkdir -p ~/quantplux'
           scp docker-compose.prod.yml "$EC2_USERNAME@$EC2_HOST:quantplux/docker-compose.yml"
 
+      - name: Ensure Docker Compose is installed
+        env:
+          EC2_HOST: ${{ steps.configure-ssh.outputs.host }}
+          EC2_USERNAME: ${{ secrets.EC2_USERNAME || 'ubuntu' }}
+        run: |
+          ssh "$EC2_USERNAME@$EC2_HOST" 'bash -s' <<'REMOTE'
+          set -e
+          if docker compose version >/dev/null 2>&1 || command -v docker-compose >/dev/null 2>&1; then
+            exit 0
+          fi
+          if command -v apt-get >/dev/null 2>&1; then
+            sudo apt-get update
+            if ! sudo apt-get install -y docker-compose-v2; then
+              sudo apt-get install -y docker-compose-plugin
+            fi
+          elif command -v dnf >/dev/null 2>&1; then
+            sudo dnf install -y docker-compose-plugin
+          elif command -v yum >/dev/null 2>&1; then
+            sudo yum install -y docker-compose-plugin
+          else
+            echo "Cannot install Docker Compose: no supported package manager found."
+            exit 1
+          fi
+          docker compose version
+          REMOTE
+
       - name: Pull and deploy published images
         env:
           EC2_HOST: ${{ steps.configure-ssh.outputs.host }}

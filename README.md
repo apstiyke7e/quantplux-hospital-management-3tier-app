@@ -75,13 +75,15 @@ Published images:
 The deploy job runs after the images are published from `main` (or a manual
 workflow run on `main`), copies `docker-compose.prod.yml` to
 `~/quantplux/docker-compose.yml`, pulls the commit-tagged images, and
-recreates the services. Prepare the EC2 instance with Docker Engine and Docker
-Compose (v2 plugin or `docker-compose` CLI), allow inbound HTTP on port 80, and create
+recreates the services. Prepare the EC2 instance with Docker Engine and a
+passwordless-sudo deployment user, allow inbound HTTP on port 80, and create
 `~/quantplux/.env` with `POSTGRES_PASSWORD` and `JWT_SECRET` before the
 first deployment. Use strong values and restrict that file to the deployment
 user (`chmod 600`). Optionally set `ADMIN_EMAIL` and `ADMIN_PASSWORD` before
 the first API startup to create an administrator account. The health-check
-step expects the app to be reachable at `http://EC2_HOST/api/health`.
+step expects the app to be reachable at `http://EC2_HOST/api/health`. The
+workflow installs the Docker Compose plugin through `apt`, `dnf`, or `yum` if
+neither Compose v2 nor the `docker-compose` CLI is already present.
 
 Pull requests run unit, integration, authorization/isolation, Python dependency
 audit, and frontend dependency audit jobs but do not publish or deploy. For
