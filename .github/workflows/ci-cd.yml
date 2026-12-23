@@ -238,9 +238,32 @@ jobs:
           EC2_USERNAME: ${{ secrets.EC2_USERNAME || 'ubuntu' }}
           DOCKERHUB_USERNAME: apstiyke72
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          POSTGRES_PASSWORD: ${{ secrets.PROD_POSTGRES_PASSWORD }}
+          JWT_SECRET: ${{ secrets.PROD_JWT_SECRET }}
+          ADMIN_EMAIL: ${{ secrets.PROD_ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.PROD_ADMIN_PASSWORD }}
+          ADMIN_NAME: ${{ secrets.PROD_ADMIN_NAME }}
           IMAGE_TAG: sha-${{ github.sha }}
         run: |
           test -n "$DOCKERHUB_TOKEN" || { echo "DOCKERHUB_TOKEN secret is required"; exit 1; }
+          test -n "$POSTGRES_PASSWORD" || { echo "PROD_POSTGRES_PASSWORD secret is required"; exit 1; }
+          test -n "$JWT_SECRET" || { echo "PROD_JWT_SECRET secret is required"; exit 1; }
+          if [[ ! "$POSTGRES_PASSWORD" =~ ^[A-Za-z0-9._~-]{32,}$ ]]; then
+            echo "PROD_POSTGRES_PASSWORD must be at least 32 URL-safe characters (generate with openssl rand -hex 32)."
+            exit 1
+          fi
+          if [[ ! "$JWT_SECRET" =~ ^[A-Za-z0-9._~-]{32,}$ ]]; then
+            echo "PROD_JWT_SECRET must be at least 32 URL-safe characters (generate with openssl rand -hex 32)."
+            exit 1
+          fi
+          if [[ -n "$ADMIN_PASSWORD" && ! "$ADMIN_PASSWORD" =~ ^[A-Za-z0-9._~-]{16,}$ ]]; then
+            echo "PROD_ADMIN_PASSWORD must be at least 16 URL-safe characters (generate with openssl rand -hex 16)."
+            exit 1
+          fi
+          DEPLOY_ENV_B64="$(printf 'POSTGRES_PASSWORD=%s\nJWT_SECRET=%s\nADMIN_EMAIL=%s\nADMIN_PASSWORD=%s\nADMIN_NAME=%s\n' \
+            "$POSTGRES_PASSWORD" "$JWT_SECRET" "$ADMIN_EMAIL" "$ADMIN_PASSWORD" "${ADMIN_NAME:-Quantplux Administrator}" | base64 -w0)"
+          printf '%s' "$DEPLOY_ENV_B64" | ssh "$EC2_USERNAME@$EC2_HOST" \
+            'cd ~/quantplux && base64 -d > .env && chmod 600 .env'
           printf '%s' "$DOCKERHUB_TOKEN" | ssh "$EC2_USERNAME@$EC2_HOST" \
             "set -e; cd ~/quantplux; export DOCKER_CONFIG=\$(mktemp -d) IMAGE_TAG='$IMAGE_TAG' DOCKERHUB_USERNAME='$DOCKERHUB_USERNAME'; cleanup() { docker logout >/dev/null 2>&1 || true; rm -f \"\$DOCKER_CONFIG/config.json\"; rmdir \"\$DOCKER_CONFIG\" || true; }; trap cleanup EXIT; docker login --username '$DOCKERHUB_USERNAME' --password-stdin; if docker compose version >/dev/null 2>&1; then COMPOSE='docker compose'; elif command -v docker-compose >/dev/null 2>&1; then COMPOSE='docker-compose'; else echo 'Docker Compose is not installed; install the Compose v2 plugin or docker-compose CLI.'; exit 1; fi; \$COMPOSE -f docker-compose.yml pull; \$COMPOSE -f docker-compose.yml up -d --remove-orphans"
 

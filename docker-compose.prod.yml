@@ -4,7 +4,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-quantplux}
       POSTGRES_USER: ${POSTGRES_USER:-quantplux}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in /opt/quantplux/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set PROD_POSTGRES_PASSWORD in GitHub Actions secrets}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -18,7 +18,7 @@ services:
     image: ${DOCKERHUB_USERNAME:-apstiyke72}/quantplux-hospital-management-cicd-app-api:${IMAGE_TAG:-latest}
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-quantplux}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-quantplux}
-      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in /opt/quantplux/.env}
+      JWT_SECRET: ${JWT_SECRET:?Set PROD_JWT_SECRET in GitHub Actions secrets}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}

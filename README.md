@@ -59,6 +59,13 @@ workflow runs. Configure these repository Actions secrets:
   as a `key-type public-key` pair (not a SHA256 fingerprint).
 - `EC2_USERNAME`: optional SSH user; defaults to `ubuntu` (set `ec2-user` for
   Amazon Linux).
+- `PROD_POSTGRES_PASSWORD`: at least 32 URL-safe characters. Generate one with
+  `openssl rand -hex 32`.
+- `PROD_JWT_SECRET`: at least 32 URL-safe characters. Generate one with
+  `openssl rand -hex 32`.
+- `PROD_ADMIN_EMAIL`, `PROD_ADMIN_PASSWORD`, `PROD_ADMIN_NAME`: optional
+  administrator account values; the password must be at least 16 URL-safe
+  characters (`openssl rand -hex 16`).
 
   Set `EC2_HOST` to the EC2 public DNS name or IPv4 address, without a username,
   port, or URL path (a leading `http://` or `https://` is stripped automatically).
@@ -74,16 +81,14 @@ Published images:
 
 The deploy job runs after the images are published from `main` (or a manual
 workflow run on `main`), copies `docker-compose.prod.yml` to
-`~/quantplux/docker-compose.yml`, pulls the commit-tagged images, and
-recreates the services. Prepare the EC2 instance with Docker Engine and a
-passwordless-sudo deployment user, allow inbound HTTP on port 80, and create
-`~/quantplux/.env` with `POSTGRES_PASSWORD` and `JWT_SECRET` before the
-first deployment. Use strong values and restrict that file to the deployment
-user (`chmod 600`). Optionally set `ADMIN_EMAIL` and `ADMIN_PASSWORD` before
-the first API startup to create an administrator account. The health-check
-step expects the app to be reachable at `http://EC2_HOST/api/health`. The
-workflow installs the Docker Compose plugin through `apt`, `dnf`, or `yum` if
-neither Compose v2 nor the `docker-compose` CLI is already present.
+`~/quantplux/docker-compose.yml`, writes `~/quantplux/.env` from the protected
+GitHub secrets with mode `600`, pulls the commit-tagged images, and recreates
+the services. No manual `.env` setup is required on EC2. Prepare the instance
+with Docker Engine and a passwordless-sudo deployment user, and allow inbound
+HTTP on port 80. The health-check step expects the app to be reachable at
+`http://EC2_HOST/api/health`. The workflow installs the Docker Compose plugin
+through `apt`, `dnf`, or `yum` if neither Compose v2 nor the `docker-compose`
+CLI is already present.
 
 Pull requests run unit, integration, authorization/isolation, Python dependency
 audit, and frontend dependency audit jobs but do not publish or deploy. For
